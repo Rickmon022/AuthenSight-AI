@@ -1,7 +1,7 @@
 import React from 'react'
 import { useSelector } from 'react-redux'
 import { useNavigate } from 'react-router-dom'
-import { api } from './Axios/axios'
+import PredictionSummary from './PredictionSummary'
 
 function Unsigned() {
     const navigate = useNavigate()
@@ -13,6 +13,29 @@ function Unsigned() {
     const navigateToHome = () => {
 
         navigate("/")
+    }
+
+    if (!image || ansClaim === null || ansPerc === null) {
+        return (
+            <div className="min-h-screen w-screen bg-[#02040a] flex flex-col items-center justify-center gap-8 px-6 text-center relative overflow-hidden">
+                <div className="fixed top-[-10%] left-[-10%] w-[50%] h-[50%] rounded-full bg-emerald-600/5 blur-[120px] pointer-events-none" />
+                <div className="relative z-10 max-w-xl bg-slate-900/40 backdrop-blur-3xl border border-white/5 rounded-[3rem] shadow-2xl p-10 flex flex-col items-center gap-5">
+                    <h2 className="text-3xl font-black text-white tracking-tighter uppercase">
+                        No Analysis Result
+                    </h2>
+                    <p className="text-slate-500 font-mono text-xs tracking-widest uppercase">
+                        Temporary session data is unavailable. Please run a new analysis.
+                    </p>
+                    <button
+                        onClick={navigateToHome}
+                        type="button"
+                        className="px-10 py-4 rounded-2xl bg-emerald-600 text-white font-black uppercase tracking-[0.2em] text-sm hover:bg-emerald-500 transition-colors active:scale-95"
+                    >
+                        New Analysis Node
+                    </button>
+                </div>
+            </div>
+        )
     }
   return (
     <div className='flex flex-col items-center min-h-screen w-screen bg-[#02040a] relative overflow-hidden selection:bg-emerald-500/30'>
@@ -37,31 +60,8 @@ function Unsigned() {
                     </p>
                 </div>
 
-                {/* Claim Display */}
-                <div className="bg-black/40 rounded-2xl p-6 border border-white/5 transition-all hover:border-emerald-500/30 group">
-                    <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-2">
-                        System Claim
-                    </p>
-                    <div className="flex items-center gap-3">
-                        <div className={`h-3 w-3 rounded-full animate-pulse ${ansClaim ? 'bg-emerald-500 shadow-[0_0_12px_#10b981]' : 'bg-red-500 shadow-[0_0_12px_#ef4444]'}`} />
-                        <p className={`text-2xl font-black tracking-tight uppercase ${ansClaim ? "text-emerald-400" : "text-red-400"}`}>
-                            {ansClaim ? "Verified Authentic" : "Synthetic Detect"}
-                        </p>
-                    </div>
-                </div>
-
-                {/* Surety/Confidence Meter */}
-                <div className="bg-black/40 rounded-2xl p-6 border border-white/5 transition-all hover:border-emerald-500/30">
-                    <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1">
-                        Neural Surety
-                    </p>
-                    <div className="flex items-baseline gap-1">
-                        <p className="text-6xl font-black font-mono text-white tracking-tighter italic">
-                            {ansPerc}
-                        </p>
-                        <span className="text-xl font-black text-emerald-500">%</span>
-                    </div>
-                </div>
+                {/* Prediction Metrics */}
+                <PredictionSummary ansClaim={ansClaim} ansPerc={ansPerc} />
             </div>
 
             {/* Right: Forensic Media Container */}

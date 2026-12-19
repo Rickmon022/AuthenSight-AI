@@ -1,37 +1,68 @@
 import React, { useEffect, useState } from 'react'
 import { api } from './Axios/axios'
 import { useNavigate, useParams } from 'react-router-dom'
+import PredictionSummary from './PredictionSummary'
+import { getApiErrorMessage } from '../utils/prediction'
 
 function Query() {
-    const _id = useParams()
+    const { _id } = useParams()
     const navigate = useNavigate()
     const [query, setQuery] = useState({})
-    let image = null
-    if(query.type === "image") image = true
-    else image = false
+    const [loading, setLoading] = useState(true)
+    const [error, setError] = useState('')
+    const [reloadToken, setReloadToken] = useState(0)
+    const image = query.type === "image"
+
     useEffect(() => {
+      let cancelled = false
+
       const getQuery = async () => {
-        const data = await api.post("/query/getquery", {
-          _id
-        })
-        setQuery(data.data.data)
-            // console.log(data.data.data)
+        setLoading(true)
+        setError('')
+        try {
+          const data = await api.post("/query/getquery", { _id })
+          if (!cancelled) {
+            if (!data?.data?.data) {
+              throw new Error("The analysis result could not be found.")
+            }
+            setQuery(data.data.data)
+          }
+        } catch (err) {
+          console.error("Failed to load query:", err)
+          if (!cancelled) {
+            setError(
+              getApiErrorMessage(
+                err,
+                "Unable to load the analysis result. Please try again.",
+                "backend service"
+              )
+            )
+          }
+        } finally {
+          if (!cancelled) setLoading(false)
         }
-        getQuery()
-    },[])
+      }
+
+      getQuery()
+      return () => {
+        cancelled = true
+      }
+    }, [_id, reloadToken])
+
     const navigateToHome = () => {
         navigate("/")
     }
+
   return (
   <div className="min-h-screen w-screen bg-[#02040a] flex flex-col items-center px-4 relative overflow-hidden">
-  
+
   {/* Forensic Background Ambient Glows */}
   <div className="fixed top-[-10%] left-[-10%] w-[50%] h-[50%] rounded-full bg-emerald-600/5 blur-[120px] pointer-events-none" />
   <div className="fixed bottom-[-10%] right-[-10%] w-[40%] h-[40%] rounded-full bg-emerald-900/5 blur-[120px] pointer-events-none" />
 
   <div className="flex items-center justify-center w-full py-12 md:py-24 relative z-10">
     <div className="w-full max-w-5xl bg-slate-900/40 backdrop-blur-3xl border border-white/5 rounded-[3rem] shadow-2xl p-8 md:p-12 flex flex-col md:flex-row gap-12 overflow-hidden">
-      
+
       {/* Left: Forensic Metrics */}
       <div className="flex-1 space-y-8">
         <div className="space-y-2">
@@ -46,45 +77,46 @@ function Query() {
           </p>
         </div>
 
-        <div className="grid gap-6">
-          {/* Claim Metric */}
-          <div className="bg-black/40 rounded-2xl p-6 border border-white/5 group hover:border-emerald-500/30 transition-colors">
-            <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-2">
-              Detection Label
+        {loading ? (
+          <div
+            role="status"
+            aria-live="polite"
+            className="bg-black/40 rounded-2xl p-6 border border-white/5 flex flex-col items-center justify-center gap-4 py-16"
+          >
+            <div className="w-12 h-12 border-4 border-emerald-500/30 border-t-emerald-500 rounded-full animate-spin" />
+            <p className="text-emerald-400 font-mono text-xs tracking-widest uppercase">
+              Loading analysis...
             </p>
-            <div className="flex items-center gap-3">
-              <div className={`h-3 w-3 rounded-full animate-pulse ${query.ansClaim ? 'bg-emerald-500 shadow-[0_0_12px_#10b981]' : 'bg-red-500 shadow-[0_0_12px_#ef4444]'}`} />
-              <p className={`text-2xl font-black tracking-tight uppercase ${query.ansClaim ? "text-emerald-400" : "text-red-400"}`}>
-                {query.ansClaim ? "Verified Authentic" : "Synthetic Detect"}
-              </p>
-            </div>
           </div>
-
-          {/* Surety Metric */}
-          <div className="bg-black/40 rounded-2xl p-6 border border-white/5 group hover:border-emerald-500/30 transition-colors">
-            <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1">
-              Neural Confidence Score
-            </p>
-            <div className="flex items-baseline gap-1">
-              <p className="text-5xl md:text-6xl font-black font-mono text-white tracking-tighter italic">
-                {query.ansPerc}
-              </p>
-              <span className="text-xl font-black text-emerald-500">%</span>
-            </div>
+        ) : error ? (
+          <div
+            role="alert"
+            className="bg-red-500/10 rounded-2xl p-6 border border-red-500/30 flex flex-col gap-4"
+          >
+            <p className="text-red-300 font-mono text-xs leading-relaxed">{error}</p>
+            <button
+              type="button"
+              onClick={() => setReloadToken((token) => token + 1)}
+              className="self-start px-6 py-3 rounded-xl bg-red-500/20 border border-red-500/30 text-red-200 font-black text-[10px] uppercase tracking-[0.2em] hover:bg-red-500/30 transition-colors"
+            >
+              Retry
+            </button>
           </div>
-        </div>
+        ) : (
+          <PredictionSummary ansClaim={query.ansClaim} ansPerc={query.ansPerc} />
+        )}
       </div>
 
       {/* Right: Forensic Media Viewer */}
       <div className="flex-1 flex items-center justify-center">
-        <div className="relative w-full max-w-sm md:max-w-md rounded-[2.5rem] overflow-hidden border-2 border-white/5 shadow-2xl bg-black aspect-square md:aspect-auto">
-          
+        <div className="relative w-full max-w-sm md:max-w-md rounded-[2.5rem] overflow-hidden border-2 border-white/5 shadow-2xl bg-black aspect-square md:aspect-auto min-h-[320px]">
+
           {/* Scanline / HUD Overlay */}
           <div className="absolute inset-0 z-10 pointer-events-none opacity-20 bg-[linear-gradient(rgba(18,16,16,0)_50%,rgba(0,0,0,0.25)_50%),linear-gradient(90deg,rgba(255,0,0,0.06),rgba(0,255,0,0.02),rgba(0,0,255,0.06))] bg-[length:100%_2px,3px_100%]" />
-          
+
           {/* Horizontal Scanning Line */}
           <div className="absolute inset-0 z-20 pointer-events-none">
-             <div className="w-full h-[2px] bg-emerald-500/50 shadow-[0_0_15px_#10b981] animate-[scanVertical_4s_linear_infinite]" 
+             <div className="w-full h-[2px] bg-emerald-500/50 shadow-[0_0_15px_#10b981] animate-[scanVertical_4s_linear_infinite]"
                   style={{ animationName: 'scanVertical' }} />
              <style>{`
                 @keyframes scanVertical {
@@ -94,7 +126,19 @@ function Query() {
              `}</style>
           </div>
 
-          {image ? (
+          {loading ? (
+            <div className="w-full h-full min-h-[320px] flex items-center justify-center">
+              <p className="text-slate-600 font-mono text-[10px] tracking-widest uppercase">
+                Retrieving media...
+              </p>
+            </div>
+          ) : error ? (
+            <div className="w-full h-full min-h-[320px] flex items-center justify-center px-8 text-center">
+              <p className="text-slate-600 font-mono text-[10px] tracking-widest uppercase">
+                Media unavailable
+              </p>
+            </div>
+          ) : image ? (
             <img
               src={query.queryObject}
               alt="Analyzed content"
@@ -130,7 +174,6 @@ function Query() {
   </button>
 </div>
 );
-
 
 }
 
