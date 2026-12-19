@@ -6,13 +6,13 @@ import { Provider } from 'react-redux'
 import store from './store/store.js'
 import { RouterProvider, createBrowserRouter } from 'react-router-dom'
 import Home from './pages/Home.jsx'
-import { AuthLayout, History, Unsigned } from './components/index.js'
+import { AuthLayout, History, Unsigned } from './Components/index.js'
 import Profiles from './pages/About/Profiles.jsx'
 
 
 import Signup from './pages/Signup';
 import Login from "./pages/Login.jsx"
-import Query from './components/Query.jsx'
+import Query from './Components/Query.jsx'
 
 const router = createBrowserRouter([
   {
