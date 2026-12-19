@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { api } from './Axios/axios';
-import { useSelector } from 'react-redux';
 import { Link } from 'react-router-dom';
+import { formatConfidence, toBooleanClaim } from '../utils/prediction';
 
 function History() {
   const [openMenuId, setOpenMenuId] = useState(null);
@@ -107,10 +107,10 @@ function History() {
                     
                     {/* Status Pill */}
                     <div className="absolute top-6 left-6 z-20">
-                      <div className={`px-4 py-1.5 rounded-full backdrop-blur-xl border flex items-center gap-2 ${e.ansClaim ? 'bg-emerald-500/10 border-emerald-500/20' : 'bg-red-500/10 border-red-500/20'}`}>
-                        <div className={`h-1.5 w-1.5 rounded-full ${e.ansClaim ? 'bg-emerald-400' : 'bg-red-400'} animate-pulse`} />
-                        <span className={`text-[10px] font-black uppercase tracking-widest ${e.ansClaim ? 'text-emerald-400' : 'text-red-400'}`}>
-                          {e.ansClaim ? 'Authentic' : 'Synthetic'}
+                      <div className={`px-4 py-1.5 rounded-full backdrop-blur-xl border flex items-center gap-2 ${toBooleanClaim(e.ansClaim) ? 'bg-emerald-500/10 border-emerald-500/20' : 'bg-red-500/10 border-red-500/20'}`}>
+                        <div className={`h-1.5 w-1.5 rounded-full ${toBooleanClaim(e.ansClaim) ? 'bg-emerald-400' : 'bg-red-400'} animate-pulse`} />
+                        <span className={`text-[10px] font-black uppercase tracking-widest ${toBooleanClaim(e.ansClaim) ? 'text-emerald-400' : 'text-red-400'}`}>
+                          {toBooleanClaim(e.ansClaim) ? 'Authentic' : 'Synthetic'}
                         </span>
                       </div>
                     </div>
@@ -126,7 +126,7 @@ function History() {
                       <div className="text-right">
                         <p className="text-[10px] font-mono text-slate-500 uppercase mb-1">Confidence</p>
                         <p className="text-2xl font-black text-white italic">
-                          {e.ansPerc}<span className="text-emerald-500 text-sm ml-1">%</span>
+                          {formatConfidence(e.ansPerc)}<span className="text-emerald-500 text-sm ml-1">%</span>
                         </p>
                       </div>
                     </div>
